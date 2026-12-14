@@ -12,8 +12,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(raylib REQUIRED)
 
 #the executable
-add_executable(fight src/main.cpp)
-
+add_executable(fight src/main.cpp src/Player.cpp)
 #Link raylib
 target_link_libraries(fight PRIVATE raylib)
 target_compile_options(fight PRIVATE -Wall -Wextra)
