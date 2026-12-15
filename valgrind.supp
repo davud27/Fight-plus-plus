@@ -1,0 +1,22 @@
+# valgrind suppressions for leaks inside the Mesa graphics driver (not our code)
+# use: valgrind --leak-check=full --suppressions=valgrind.supp ./bin/main_dbg
+# only leaks whose stack passes through these driver libraries are hidden;
+# real errors (invalid reads/writes, uninitialised values) are never suppressed
+
+{
+   mesa_gallium_driver_leak
+   Memcheck:Leak
+   match-leak-kinds: definite,indirect,possible,reachable
+   ...
+   obj:*/libgallium-*.so
+   ...
+}
+
+{
+   mesa_glx_leak
+   Memcheck:Leak
+   match-leak-kinds: definite,indirect,possible,reachable
+   ...
+   obj:*/libGLX_mesa.so*
+   ...
+}
