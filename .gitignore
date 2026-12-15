@@ -1,2 +1,16 @@
-build/
 CLAUDE.md
+
+# build output (Makefile)
+/bin
+/build
+/doc
+*.o
+*.gcda
+*.gcno
+*.gcov
+gmon.out
+callgrind.out.*
+
+# editor / tooling caches
+.cache/
+compile_commands.json

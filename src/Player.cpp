@@ -1,10 +1,11 @@
-#include "Player.h"
+#include "Player.hpp"
 #include <algorithm>
 #include <raylib.h>
 // simple getters
 Vec2 Player::getPosition() const { return position; }
 Vec2 Player::getSize() const { return size; }
-
+Vec2 Player::getVelocity() const {return velocity;}
+bool Player::isDropping() const { return dropTimer > 0; }
 // helper functions for update
 //  gets direction value for easy math computation
 float Player::getDirection(const Input &input) const {
@@ -17,6 +18,7 @@ float Player::getDirection(const Input &input) const {
   }
   return dirValue;
 }
+
 void Player::handleJump(const Input &input) {
   if (!input.jump) {
     return;
@@ -31,6 +33,11 @@ void Player::handleJump(const Input &input) {
       fastFalling = false;
       velocity.y = -characterStats.jumpForce;
       doubleJumpsRemaining -= 1;
+      // double jump while holding a direction snaps to max air speed that way
+      float dir = getDirection(input);
+      if (dir != 0) {
+        velocity.x = dir * characterStats.maxAirSpeed;
+      }
     }
   }
 }
@@ -76,6 +83,18 @@ void Player::handleFastFall(const Input &input) {
     velocity.y = characterStats.fastFallSpeed;
   }
 }
+// double tap down while standing on a soft platform to drop through it
+void Player::handleDropThrough(const Input &input) {
+  if (!input.downPressed) {
+    return;
+  }
+  if (grounded && onSoftPlatform && downTapTimer > 0) {
+    dropTimer = DROP_DURATION;
+    downTapTimer = 0;
+  } else {
+    downTapTimer = DOUBLE_TAP_WINDOW;
+  }
+}
 void Player::applyGravity(float dt) {
   if (!grounded) {
     if (fastFalling) {
@@ -94,7 +113,9 @@ void Player::draw() const {
                  colorSquare);
 }
 // execute logic to apply to fighters when landing
-void Player::land(float platformTop) {
+void Player::land(float platformTop, bool soft) {
+  onSoftPlatform = soft;
+  dropTimer = 0;
   position.y = platformTop - size.y;
   velocity.y = 0;
   doubleJumpsRemaining = characterStats.doubleJumpAmount;
@@ -117,9 +138,12 @@ void Player::update(const Input &input, float dt) {
   } else {
     airMovement(dir, dt);
   }
+  downTapTimer -= dt;
+  dropTimer -= dt;
   handleJump(input);
 
   handleFastFall(input);
+  handleDropThrough(input); // after fast fall so the drop frame can't fast fall
   grounded = false;
   applyGravity(dt);
   position += velocity * dt;

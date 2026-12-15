@@ -1,12 +1,14 @@
-#include "Player.h"
+#include "Player.hpp"
 #include <raylib.h>
+#include "Stage.hpp"
 int main() {
   // init app
-  InitWindow(1000, 1000, "FIGHT!");
+  InitWindow(1800, 1000, "FIGHT!");
   SetTargetFPS(60);
   // set square varibles
   BaseStats baseStats;
-  Player player1(Vec2{450, 450}, RED, baseStats);
+  Player player1(Vec2{880, 450}, RED, baseStats);
+  Stage stage;
   // run app
   while (!WindowShouldClose()) {
     // set up window
@@ -18,15 +20,31 @@ int main() {
     input1.up = IsKeyDown(KEY_W);
     input1.jump = IsKeyPressed(KEY_SPACE);
     input1.downPressed = IsKeyPressed(KEY_S);
-    player1.update(input1, GetFrameTime());
-    // TEMP floor until the stage exists
-    const float floorY = 800;
-    if (player1.getPosition().y + player1.getSize().y >= floorY) {
-      player1.land(floorY);
+    float dt = GetFrameTime();
+    player1.update(input1, dt);
+    // land on platforms (moves to GameState later)
+    Vec2 pos = player1.getPosition();
+    Vec2 size = player1.getSize();
+    Vec2 vel = player1.getVelocity();
+    float bottom = pos.y + size.y;
+    float prevBottom = bottom - vel.y * dt; // feet before this frame's move
+    for (const Platform &plat : stage.getPlatforms()) {
+      bool overlapX = pos.x + size.x > plat.x && pos.x < plat.x + plat.width;
+      bool falling = vel.y >= 0;
+      // feet were above the top last frame and are at/below it now, so fast
+      // falls can't skip through thin platforms
+      bool crossedTop = prevBottom <= plat.y && bottom >= plat.y;
+      if (plat.soft && player1.isDropping()) {
+        continue; // dropping through soft platforms
+      }
+      if (overlapX && falling && crossedTop) {
+        player1.land(plat.y, plat.soft);
+        break;
+      }
     }
     BeginDrawing();
     ClearBackground(SKYBLUE);
-    DrawLine(0, floorY, 1000, floorY, DARKGRAY); // TEMP floor
+    stage.draw();
     player1.draw();
 
     EndDrawing();

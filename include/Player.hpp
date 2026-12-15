@@ -1,5 +1,5 @@
 #pragma once
-#include "Vec2.h"
+#include "Vec2.hpp"
 #include <raylib.h>
 
 enum class FacingDirection { RIGHT, LEFT };
@@ -22,8 +22,8 @@ struct BaseStats {
   int doubleJumpAmount;
   BaseStats()
       : walkSpeed(347), jumpForce(800), gravity(2400), maxFallSpeed(517),
-        initialDashSpeed(600), maxDashSpeed(442), airAcceleration(1400),
-        maxAirSpeed(368), traction(2850), airResistance(400),
+        initialDashSpeed(560), maxDashSpeed(442), airAcceleration(1400),
+        maxAirSpeed(400), traction(2850), airResistance(400),
         fastFallSpeed(827), doubleJumpAmount(1) {}
 };
 
@@ -37,12 +37,16 @@ private:
   FacingDirection facing;
   float dashTimer; // seconds left in the initial dash; 0 = not dashing
   bool fastFalling;
+  bool onSoftPlatform; // what we last landed on, set by land()
+  float downTapTimer;  // time left to double tap down
+  float dropTimer;     // time left ignoring soft platforms
   // update helpers
   float getDirection(const Input &input) const;
   void groundMovement(float dir, float dt);
   void airMovement(float dir, float dt);
   void handleJump(const Input &input);
   void handleFastFall(const Input &input);
+  void handleDropThrough(const Input &input);
   void applyGravity(float dt);
 
 public:
@@ -50,17 +54,24 @@ public:
   static constexpr float DASH_DURATION = 10.0f / 60.0f; // 10 frames
   // can fast fall while still rising slower than this (px/s), i.e. just before the peak
   static constexpr float FAST_FALL_WINDOW = 300.0f;
+  // double tap down within this many seconds to drop through a soft platform
+  static constexpr float DOUBLE_TAP_WINDOW = 0.25f;
+  // how long soft platforms are ignored after dropping
+  static constexpr float DROP_DURATION = 0.2f;
 
   Player(Vec2 startPosition, Color color, BaseStats stats)
       : characterStats(stats), position(startPosition), velocity(0, 0),
         size(40, 40), colorSquare(color), grounded(false),
         doubleJumpsRemaining(stats.doubleJumpAmount),
-        facing(FacingDirection::RIGHT), dashTimer(0), fastFalling(false) {}
+        facing(FacingDirection::RIGHT), dashTimer(0), fastFalling(false),
+        onSoftPlatform(false), downTapTimer(0), dropTimer(0) {}
   void update(const Input &input, float dt);
   void draw() const;
   // simple getters
   Vec2 getPosition() const;
   Vec2 getSize() const;
+  Vec2 getVelocity() const;
+  bool isDropping() const; // true while falling through soft platforms
   // called by gamestate when landing on a platform
-  void land(float platformTop);
+  void land(float platformTop, bool soft = false);
 };
