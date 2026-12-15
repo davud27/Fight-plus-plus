@@ -1,6 +1,11 @@
 #include "Player.hpp"
 #include <algorithm>
+#include <iostream>
 #include <raylib.h>
+//destructor
+Player::~Player(){
+  std::cout << "player destroyed" <<std::endl;
+}
 // simple getters
 Vec2 Player::getPosition() const { return position; }
 Vec2 Player::getSize() const { return size; }

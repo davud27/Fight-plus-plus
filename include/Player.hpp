@@ -65,6 +65,7 @@ public:
         doubleJumpsRemaining(stats.doubleJumpAmount),
         facing(FacingDirection::RIGHT), dashTimer(0), fastFalling(false),
         onSoftPlatform(false), downTapTimer(0), dropTimer(0) {}
+  ~Player();
   void update(const Input &input, float dt);
   void draw() const;
   // simple getters
