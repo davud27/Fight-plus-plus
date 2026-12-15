@@ -1,6 +1,7 @@
 #include "Player.hpp"
 #include <raylib.h>
 #include "Stage.hpp"
+#include "Controls.hpp"
 int main() {
   // init app
   InitWindow(1800, 1000, "FIGHT!");
@@ -9,17 +10,20 @@ int main() {
   BaseStats baseStats;
   Player player1(Vec2{880, 450}, RED, baseStats);
   Stage stage;
+  // key bindings: attack / special on the other hand
+  KeyBindings p1KeyBinds = {
+      {Action::Left, KEY_A},    {Action::Right, KEY_D},
+      {Action::Up, KEY_W},      {Action::Down, KEY_S},
+      {Action::Jump, KEY_SPACE},    {Action::Attack, KEY_J},
+      {Action::Special, KEY_K}};
+  KeyBindings p2KeyBinds = {
+      {Action::Left, KEY_LEFT}, {Action::Right, KEY_RIGHT},
+      {Action::Up, KEY_UP},     {Action::Down, KEY_DOWN},
+      {Action::Jump, KEY_RIGHT_ALT},   {Action::Attack, KEY_COMMA},
+      {Action::Special, KEY_PERIOD}};
   // run app
   while (!WindowShouldClose()) {
-    // set up window
-
-    Input input1;
-    input1.right = IsKeyDown(KEY_D);
-    input1.left = IsKeyDown(KEY_A);
-    input1.down = IsKeyDown(KEY_S);
-    input1.up = IsKeyDown(KEY_W);
-    input1.jump = IsKeyPressed(KEY_SPACE);
-    input1.downPressed = IsKeyPressed(KEY_S);
+    Input input1 = readInput(p1KeyBinds);
     float dt = GetFrameTime();
     player1.update(input1, dt);
     // land on platforms (moves to GameState later)

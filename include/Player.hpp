@@ -8,10 +8,11 @@ enum class FacingDirection { RIGHT, LEFT };
 struct Input {
   bool left, right, up, down, jump;
   bool downPressed; // only true on the frame down is first pressed
+  bool attack, special; // only true on the frame they're pressed
 
   Input()
       : left(false), right(false), up(false), down(false), jump(false),
-        downPressed(false) {}
+        downPressed(false), attack(false), special(false) {}
 };
 // character tuning numbers
 struct BaseStats {
