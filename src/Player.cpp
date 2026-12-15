@@ -1,4 +1,5 @@
 #include "Player.h"
+#include <algorithm>
 #include <raylib.h>
 // simple getters
 Vec2 Player::getPosition() const { return position; }
@@ -16,10 +17,77 @@ float Player::getDirection(const Input &input) const {
   }
   return dirValue;
 }
+void Player::handleJump(const Input &input) {
+  if (!input.jump) {
+    return;
+  }
+  if (grounded) {
+
+    fastFalling = false;
+    velocity.y = -characterStats.jumpForce;
+  } else {
+    if (doubleJumpsRemaining > 0) {
+
+      fastFalling = false;
+      velocity.y = -characterStats.jumpForce;
+      doubleJumpsRemaining -= 1;
+    }
+  }
+}
 // TODO expand this
 void Player::groundMovement(float dir, float dt) {
-  velocity.x = dir * characterStats.initialDashSpeed;
+  // standing still
+  doubleJumpsRemaining = characterStats.doubleJumpAmount;
+  if (dir == 0) {
+    dashTimer = 0;
+    if (velocity.x > 0) {
+      velocity.x = std::max(velocity.x - (characterStats.traction * dt), 0.0f);
+    } else if (velocity.x < 0) {
+      velocity.x = std::min(velocity.x + (characterStats.traction * dt), 0.0f);
+    }
+    // start a new dash
+  } else if ((dir * velocity.x) <= 0) {
+    velocity.x = (dir * characterStats.initialDashSpeed);
+    dashTimer = DASH_DURATION;
+  } else if (dashTimer > 0) {
+    dashTimer -= dt;
+  } else {
+    velocity.x = dir * characterStats.maxDashSpeed;
+  }
 }
+void Player::airMovement(float dir, float dt) {
+  if (dir != 0 && (dir * velocity.x) < characterStats.maxAirSpeed) {
+    velocity.x += (dir * characterStats.airAcceleration * dt);
+    if ((dir * velocity.x) > characterStats.maxAirSpeed) {
+      velocity.x = (dir * characterStats.maxAirSpeed);
+    }
+  }
+  if (velocity.x > characterStats.maxAirSpeed) {
+    velocity.x = std::max((velocity.x - characterStats.airResistance * dt),
+                          characterStats.maxAirSpeed);
+  } else if (velocity.x < -characterStats.maxAirSpeed) {
+    velocity.x = std::min((velocity.x + characterStats.airResistance * dt),
+                          -characterStats.maxAirSpeed);
+  }
+}
+void Player::handleFastFall(const Input &input) {
+  if (!grounded && velocity.y > -FAST_FALL_WINDOW && input.downPressed) {
+    fastFalling = true;
+    velocity.y = characterStats.fastFallSpeed;
+  }
+}
+void Player::applyGravity(float dt) {
+  if (!grounded) {
+    if (fastFalling) {
+      velocity.y = std::min((velocity.y + (dt * characterStats.gravity)),
+                            characterStats.fastFallSpeed);
+    } else {
+      velocity.y = std::min((velocity.y + (dt * characterStats.gravity)),
+                            characterStats.maxFallSpeed);
+    }
+  }
+}
+
 // draw the player square
 void Player::draw() const {
   DrawRectangleV(Vector2{position.x, position.y}, Vector2{size.x, size.y},
@@ -31,8 +99,9 @@ void Player::land(float platformTop) {
   velocity.y = 0;
   doubleJumpsRemaining = characterStats.doubleJumpAmount;
   grounded = true;
+  fastFalling = false;
 }
-//TODO expand this
+// TODO expand this
 void Player::update(const Input &input, float dt) {
   float dir = getDirection(input);
   if (dir != 0) {
@@ -42,6 +111,16 @@ void Player::update(const Input &input, float dt) {
       facing = FacingDirection::RIGHT;
     }
   }
+  if (grounded) {
+
     groundMovement(dir, dt);
-    position += velocity * dt;
+  } else {
+    airMovement(dir, dt);
+  }
+  handleJump(input);
+
+  handleFastFall(input);
+  grounded = false;
+  applyGravity(dt);
+  position += velocity * dt;
 }

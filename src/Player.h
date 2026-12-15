@@ -7,19 +7,24 @@ enum class FacingDirection { RIGHT, LEFT };
 // one frame of input for a player, filled in by main
 struct Input {
   bool left, right, up, down, jump;
+  bool downPressed; // only true on the frame down is first pressed
 
-  Input() : left(false), right(false), up(false), down(false), jump(false) {}
+  Input()
+      : left(false), right(false), up(false), down(false), jump(false),
+        downPressed(false) {}
 };
 // character tuning numbers
 struct BaseStats {
   // speeds in pixels/second, accelerations in pixels/second^2
   float walkSpeed, jumpForce, gravity, maxFallSpeed, initialDashSpeed,
-      maxDashSpeed, airAcceleration, maxAirSpeed, traction;
+      maxDashSpeed, airAcceleration, maxAirSpeed, traction, airResistance,
+      fastFallSpeed;
   int doubleJumpAmount;
   BaseStats()
-      : walkSpeed(50), jumpForce(100), gravity(90.8f), maxFallSpeed(200),
-        initialDashSpeed(400), maxDashSpeed(300), airAcceleration(1200),
-        maxAirSpeed(250), traction(1500), doubleJumpAmount(1) {}
+      : walkSpeed(347), jumpForce(800), gravity(2400), maxFallSpeed(517),
+        initialDashSpeed(600), maxDashSpeed(442), airAcceleration(1400),
+        maxAirSpeed(368), traction(2850), airResistance(400),
+        fastFallSpeed(827), doubleJumpAmount(1) {}
 };
 
 class Player {
@@ -31,22 +36,26 @@ private:
   int doubleJumpsRemaining;
   FacingDirection facing;
   float dashTimer; // seconds left in the initial dash; 0 = not dashing
+  bool fastFalling;
   // update helpers
   float getDirection(const Input &input) const;
   void groundMovement(float dir, float dt);
   void airMovement(float dir, float dt);
   void handleJump(const Input &input);
+  void handleFastFall(const Input &input);
   void applyGravity(float dt);
 
 public:
   // same for every character, so a shared constant instead of a stat
-  static constexpr float DASH_DURATION = 0.2f;
+  static constexpr float DASH_DURATION = 10.0f / 60.0f; // 10 frames
+  // can fast fall while still rising slower than this (px/s), i.e. just before the peak
+  static constexpr float FAST_FALL_WINDOW = 300.0f;
 
   Player(Vec2 startPosition, Color color, BaseStats stats)
       : characterStats(stats), position(startPosition), velocity(0, 0),
-        size(50, 50), colorSquare(color), grounded(false),
+        size(40, 40), colorSquare(color), grounded(false),
         doubleJumpsRemaining(stats.doubleJumpAmount),
-        facing(FacingDirection::RIGHT), dashTimer(0) {}
+        facing(FacingDirection::RIGHT), dashTimer(0), fastFalling(false) {}
   void update(const Input &input, float dt);
   void draw() const;
   // simple getters

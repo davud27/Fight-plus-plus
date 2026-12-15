@@ -2,7 +2,7 @@
 #include <raylib.h>
 int main() {
   // init app
-  InitWindow(900, 900, "FIGHT!");
+  InitWindow(1000, 1000, "FIGHT!");
   SetTargetFPS(60);
   // set square varibles
   BaseStats baseStats;
@@ -17,9 +17,16 @@ int main() {
     input1.down = IsKeyDown(KEY_S);
     input1.up = IsKeyDown(KEY_W);
     input1.jump = IsKeyPressed(KEY_SPACE);
+    input1.downPressed = IsKeyPressed(KEY_S);
     player1.update(input1, GetFrameTime());
+    // TEMP floor until the stage exists
+    const float floorY = 800;
+    if (player1.getPosition().y + player1.getSize().y >= floorY) {
+      player1.land(floorY);
+    }
     BeginDrawing();
     ClearBackground(SKYBLUE);
+    DrawLine(0, floorY, 1000, floorY, DARKGRAY); // TEMP floor
     player1.draw();
 
     EndDrawing();
