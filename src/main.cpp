@@ -1,6 +1,7 @@
 #include "Controls.hpp"
 #include "Player.hpp"
 #include "Stage.hpp"
+#include <algorithm>
 #include <memory>
 #include <raylib.h>
 #include <vector>
@@ -48,19 +49,27 @@ int main() {
       Vec2 vel = player.getVelocity();
       float bottom = pos.y + size.y;
       float prevBottom = bottom - vel.y * dt; // feet before this frame's move
-      for (const Platform &plat : stage.getPlatforms()) {
-        bool overlapX = pos.x + size.x > plat.x && pos.x < plat.x + plat.width;
-        bool falling = vel.y >= 0;
-        // feet were above the top last frame and are at/below it now, so fast
-        // falls can't skip through thin platforms
-        bool crossedTop = prevBottom <= plat.y && bottom >= plat.y;
-        if (plat.soft && player.isDropping()) {
-          continue; // dropping through soft platforms
-        }
-        if (overlapX && falling && crossedTop) {
-          player.land(plat.y, plat.soft);
-          break;
-        }
+      // find the first platform this player should land on
+      const auto &plats = stage.getPlatforms();
+      auto landedOn = std::find_if(
+          plats.begin(), plats.end(), [&](const std::unique_ptr<Platform> &plat) {
+            // virtual: soft platforms say no while dropping
+            if (!plat->canLand(player.isDropping())) {
+              return false;
+            }
+            float platX = plat->getX();
+            float platY = plat->getY();
+            bool overlapX =
+                pos.x + size.x > platX && pos.x < platX + plat->getWidth();
+            bool falling = vel.y >= 0;
+            // feet were above the top last frame and are at/below it now, so
+            // fast falls can't skip through thin platforms
+            bool crossedTop = prevBottom <= platY && bottom >= platY;
+            return overlapX && falling && crossedTop;
+          });
+      // landedOn points at a unique_ptr, so deref once to reach the platform
+      if (landedOn != plats.end()) {
+        player.land((*landedOn)->getY(), (*landedOn)->isSoft());
       }
     }
 
